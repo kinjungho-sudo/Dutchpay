@@ -6,6 +6,10 @@
 <title>더치페이 계산기</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Gmarket+Sans:wght@300;500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet" />
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 <style>
   :root {
     --bg: #0f0f0f;
@@ -20,7 +24,6 @@
     --accent-dim: rgba(200,245,90,0.12);
     --accent-dark: #9ec43d;
     --red: #ff5c5c;
-    --red-dim: rgba(255,92,92,0.1);
     --teal: #3dd6b0;
     --radius: 14px;
     --radius-sm: 8px;
@@ -29,33 +32,52 @@
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
-
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: var(--font-body);
-    min-height: 100vh;
-  }
+  body { background: var(--bg); color: var(--text); font-family: var(--font-body); min-height: 100vh; }
 
   /* ── Header ── */
   .header {
-    padding: 2.5rem 1.5rem 1.5rem;
+    padding: 1rem 1.5rem 1.5rem;
     text-align: center;
     border-bottom: 0.5px solid var(--border);
     position: relative;
     overflow: hidden;
   }
   .header::before {
-    content: '';
-    position: absolute;
+    content: ''; position: absolute;
     top: -60px; left: 50%; transform: translateX(-50%);
     width: 300px; height: 200px;
     background: radial-gradient(ellipse, rgba(200,245,90,0.15) 0%, transparent 70%);
     pointer-events: none;
   }
+  .header-auth-bar {
+    display: flex; justify-content: flex-end; align-items: center;
+    margin-bottom: 10px; position: relative; min-height: 32px;
+  }
   .logo { font-family: var(--font-display); font-size: 28px; font-weight: 700; color: var(--accent); letter-spacing: -0.5px; position: relative; }
   .logo span { color: var(--text); }
   .header-sub { margin-top: 6px; font-size: 13px; color: var(--text2); position: relative; }
+
+  /* ── Auth UI ── */
+  .auth-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--surface2); border: 0.5px solid var(--border2);
+    border-radius: 99px; color: var(--text); font-family: var(--font-body);
+    font-size: 12px; padding: 6px 14px; cursor: pointer; transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .auth-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .auth-btn.disabled { opacity: 0.35; cursor: not-allowed; pointer-events: none; }
+  .user-info { display: flex; align-items: center; gap: 8px; }
+  .user-avatar { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--accent); object-fit: cover; }
+  .user-name { font-size: 12px; color: var(--text2); max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .auth-btn-sm {
+    display: inline-flex; align-items: center;
+    background: var(--surface2); border: 0.5px solid var(--border2);
+    border-radius: 99px; color: var(--text); font-family: var(--font-body);
+    font-size: 11px; padding: 5px 11px; cursor: pointer; transition: all 0.15s; white-space: nowrap;
+  }
+  .auth-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+  .auth-btn-sm.danger:hover { border-color: var(--red); color: var(--red); }
 
   /* ── Layout ── */
   .container { max-width: 600px; margin: 0 auto; padding: 1.5rem; }
@@ -92,22 +114,26 @@
   .btn-accent:hover { background: var(--accent-dark); }
   .btn-accent:active { transform: scale(0.98); }
 
+  /* Save button */
+  .btn-save {
+    width: 100%; background: none; border: 0.5px solid var(--accent);
+    border-radius: var(--radius); color: var(--accent); font-family: var(--font-body);
+    font-size: 14px; font-weight: 600; padding: 13px; cursor: pointer;
+    margin-top: 8px; transition: all 0.15s; display: none;
+  }
+  .btn-save:hover { background: var(--accent-dim); }
+
   /* ── Round card ── */
   .round-card { background: var(--surface2); border: 0.5px solid var(--border); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 10px; animation: slideDown 0.2s ease; }
   @keyframes slideDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
   .round-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-
-  /* Editable round name */
   .round-name-input {
-    background: var(--accent-dim); color: var(--accent);
-    border: 1px solid transparent; border-radius: 99px;
-    padding: 4px 12px; font-size: 12px; font-weight: 700;
-    font-family: var(--font-body); outline: none;
-    min-width: 56px; max-width: 160px;
+    background: var(--accent-dim); color: var(--accent); border: 1px solid transparent;
+    border-radius: 99px; padding: 4px 12px; font-size: 12px; font-weight: 700;
+    font-family: var(--font-body); outline: none; min-width: 56px; max-width: 160px;
     transition: border-color 0.15s, background 0.15s;
   }
   .round-name-input:focus { border-color: var(--accent); background: rgba(200,245,90,0.2); }
-
   .round-del { background: none; border: none; cursor: pointer; color: var(--text3); font-size: 20px; line-height: 1; transition: color 0.15s; }
   .round-del:hover { color: var(--red); }
 
@@ -131,12 +157,10 @@
   .cb-label input { display: none; }
   .cb-label.on { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); font-weight: 500; }
 
-  /* ── Extras toggle ── */
+  /* ── Extras ── */
   .extras-toggle { display: flex; align-items: center; gap: 5px; background: none; border: none; cursor: pointer; color: var(--text3); font-family: var(--font-body); font-size: 12px; padding: 10px 0 2px; margin-top: 6px; transition: color 0.15s; }
   .extras-toggle:hover { color: var(--accent); }
   .toggle-icon { font-size: 10px; }
-
-  /* ── Extras area ── */
   .extras-area { margin-top: 12px; border-top: 0.5px solid var(--border); padding-top: 12px; }
   .extras-sub-label { font-size: 10px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px; }
   .extras-divider { height: 0.5px; background: var(--border); margin: 12px 0; }
@@ -151,7 +175,6 @@
   .disc-del:hover { color: var(--red); }
   .btn-add-disc { background: none; border: 0.5px dashed var(--border2); border-radius: var(--radius-sm); color: var(--text3); font-family: var(--font-body); font-size: 12px; padding: 6px 12px; cursor: pointer; transition: all 0.15s; margin-top: 2px; }
   .btn-add-disc:hover { border-color: var(--accent); color: var(--accent); }
-
   .payment-diff { font-size: 11px; margin: 4px 0 6px; }
   .diff-under { color: var(--red); }
   .diff-over { color: var(--teal); }
@@ -172,14 +195,11 @@
   .result-section { display: none; }
   .result-section.visible { display: block; animation: fadeIn 0.35s ease; }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-
   .metric-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 1rem; }
   .metric { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-sm); padding: 12px; text-align: center; }
   .metric-label { font-size: 11px; color: var(--text3); margin-bottom: 4px; }
   .metric-value { font-size: 18px; font-weight: 700; color: var(--accent); font-family: var(--font-display); }
-
   .section-label { font-size: 11px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; margin: 1rem 0 8px; }
-
   .person-rows { border: 0.5px solid var(--border); border-radius: var(--radius); overflow: hidden; }
   .person-row { display: flex; align-items: center; justify-content: space-between; padding: 13px 16px; border-bottom: 0.5px solid var(--border); transition: background 0.15s; }
   .person-row:last-child { border-bottom: none; }
@@ -187,7 +207,6 @@
   .person-name { font-size: 14px; font-weight: 500; }
   .person-detail { font-size: 12px; color: var(--text3); margin-top: 2px; }
   .person-amt { font-size: 16px; font-weight: 700; color: var(--teal); font-family: var(--font-display); }
-
   .settle-rows { border: 0.5px solid var(--border); border-radius: var(--radius); overflow: hidden; }
   .settle-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 0.5px solid var(--border); font-size: 14px; gap: 8px; }
   .settle-row:last-child { border-bottom: none; }
@@ -196,10 +215,7 @@
   .settle-arrow { color: var(--text3); font-size: 12px; }
   .settle-to { font-weight: 500; color: var(--accent); }
   .settle-amt { font-weight: 700; color: var(--accent); white-space: nowrap; font-family: var(--font-display); }
-
   .no-settle { text-align: center; padding: 20px 16px; font-size: 13px; color: var(--text3); line-height: 1.7; border: 0.5px solid var(--border); border-radius: var(--radius); }
-
-  /* Round breakdown in result */
   .breakdown-list { border: 0.5px solid var(--border); border-radius: var(--radius); overflow: hidden; }
   .breakdown-row { display: flex; align-items: center; justify-content: space-between; padding: 11px 16px; border-bottom: 0.5px solid var(--border); gap: 8px; }
   .breakdown-row:last-child { border-bottom: none; }
@@ -209,25 +225,74 @@
   .breakdown-amt { font-size: 14px; font-weight: 700; color: var(--teal); font-family: var(--font-display); white-space: nowrap; }
   .breakdown-thumb { width: 38px; height: 38px; border-radius: 6px; object-fit: cover; cursor: pointer; border: 0.5px solid var(--border2); flex-shrink: 0; }
 
-  /* Lightbox */
+  /* ── Lightbox ── */
   .lightbox { position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 9999; display: flex; align-items: center; justify-content: center; cursor: pointer; }
   .lightbox img { max-width: 90vw; max-height: 90vh; border-radius: 12px; object-fit: contain; }
 
+  /* ── History Modal (bottom sheet) ── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+    z-index: 500; opacity: 0; pointer-events: none; transition: opacity 0.25s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    position: fixed; bottom: 0; left: 50%;
+    transform: translateX(-50%) translateY(100%);
+    width: 100%; max-width: 600px; max-height: 78vh;
+    background: var(--surface); border-radius: 20px 20px 0 0;
+    border: 0.5px solid var(--border2); z-index: 501;
+    transition: transform 0.32s cubic-bezier(0.32,0.72,0,1);
+    display: flex; flex-direction: column;
+  }
+  .modal.open { transform: translateX(-50%) translateY(0); }
+  .modal-handle { width: 36px; height: 4px; background: var(--border2); border-radius: 99px; margin: 12px auto 0; flex-shrink: 0; }
+  .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 12px; border-bottom: 0.5px solid var(--border); flex-shrink: 0; }
+  .modal-title { font-size: 15px; font-weight: 700; }
+  .modal-close { background: none; border: none; color: var(--text3); font-size: 22px; cursor: pointer; line-height: 1; transition: color 0.15s; }
+  .modal-close:hover { color: var(--text); }
+  .history-list { overflow-y: auto; flex: 1; padding: 12px 12px 24px; }
+  .history-empty { text-align: center; padding: 40px 16px; font-size: 13px; color: var(--text3); line-height: 1.8; }
+  .history-loading { text-align: center; padding: 32px; font-size: 13px; color: var(--text3); }
+  .history-item { background: var(--surface2); border: 0.5px solid var(--border); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 8px; }
+  .history-item-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 4px; }
+  .history-date { font-size: 11px; color: var(--text3); }
+  .history-total { font-size: 16px; font-weight: 700; color: var(--accent); font-family: var(--font-display); }
+  .history-info { font-size: 12px; color: var(--text2); margin-bottom: 10px; line-height: 1.6; }
+  .history-actions { display: flex; gap: 6px; }
+  .btn-load { background: var(--accent); color: #000; border: none; border-radius: var(--radius-sm); font-family: var(--font-body); font-size: 12px; font-weight: 700; padding: 6px 14px; cursor: pointer; transition: background 0.15s; }
+  .btn-load:hover { background: var(--accent-dark); }
+  .btn-del-history { background: none; border: 0.5px solid var(--border2); border-radius: var(--radius-sm); color: var(--text3); font-family: var(--font-body); font-size: 12px; padding: 6px 12px; cursor: pointer; transition: all 0.15s; }
+  .btn-del-history:hover { border-color: var(--red); color: var(--red); }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed; bottom: 28px; left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    background: var(--surface); border: 0.5px solid var(--border2);
+    border-radius: 99px; color: var(--text); font-family: var(--font-body);
+    font-size: 13px; padding: 10px 22px; opacity: 0;
+    transition: all 0.25s; z-index: 9000; white-space: nowrap; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
   .error { font-size: 12px; color: var(--red); margin-top: 6px; }
   .divider { height: 0.5px; background: var(--border); margin: 1.25rem 0; }
-
   .footer { text-align: center; padding: 2rem 1.5rem; font-size: 12px; color: var(--text3); border-top: 0.5px solid var(--border); }
 
   @media (max-width: 480px) {
     .metric-value { font-size: 15px; }
     .person-amt { font-size: 14px; }
     .item-amount { width: 90px !important; }
+    .user-name { display: none; }
   }
 </style>
 </head>
 <body>
 
 <div class="header">
+  <div class="header-auth-bar">
+    <div id="header-auth"></div>
+  </div>
   <div class="logo">더치<span>페이</span> 계산기</div>
   <div class="header-sub">차수별로 인원이 달라져도 자동 정산</div>
 </div>
@@ -262,18 +327,268 @@
   <div id="tab-result" style="display:none;">
     <div class="result-section visible" id="result-area"></div>
     <button class="btn" style="width:100%;margin-top:4px;" onclick="switchTab('setup')">← 수정하기</button>
+    <button class="btn-save" id="btn-save" onclick="saveSession()">💾 이 정산 저장하기</button>
   </div>
 </div>
 
 <div class="footer">만든 사람이 제일 많이 낸다는 건 비밀 🤫</div>
 
+<!-- History Modal -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeHistory()"></div>
+<div class="modal" id="history-modal">
+  <div class="modal-handle"></div>
+  <div class="modal-header">
+    <span class="modal-title">저장된 정산 기록</span>
+    <button class="modal-close" onclick="closeHistory()">×</button>
+  </div>
+  <div class="history-list" id="history-list">
+    <div class="history-loading">불러오는 중...</div>
+  </div>
+</div>
+
 <script>
-let members = [];
-let rounds = [];
-let roundCount = 0;
-const openExtras = new Set();
+// ═══════════════════════════════════════════════════════════════
+//  FIREBASE 설정
+//  1. https://console.firebase.google.com 에서 프로젝트 생성
+//  2. Authentication → 로그인 제공업체 → Google 활성화
+//  3. Firestore Database → 데이터베이스 만들기 (테스트 모드)
+//  4. 프로젝트 설정 → 내 앱 → 웹 앱 추가 → 아래 값으로 교체
+//
+//  Firestore 보안 규칙 (프로덕션 전 꼭 설정하세요):
+//  rules_version = '2';
+//  service cloud.firestore {
+//    match /databases/{database}/documents {
+//      match /users/{userId}/{document=**} {
+//        allow read, write: if request.auth != null && request.auth.uid == userId;
+//      }
+//    }
+//  }
+// ═══════════════════════════════════════════════════════════════
+const FIREBASE_CONFIG = {
+  apiKey:            "YOUR_API_KEY",
+  authDomain:        "YOUR_PROJECT_ID.firebaseapp.com",
+  projectId:         "YOUR_PROJECT_ID",
+  storageBucket:     "YOUR_PROJECT_ID.appspot.com",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId:             "YOUR_APP_ID"
+};
+
+// ── Firebase state ────────────────────────────────────────────
+let fbReady = false;
+let fbAuth = null;
+let fbDb = null;
+let currentUser = null;
+let sessionCache = {};
+
+(function initFirebase() {
+  if (FIREBASE_CONFIG.apiKey === 'YOUR_API_KEY') return;
+  try {
+    firebase.initializeApp(FIREBASE_CONFIG);
+    fbAuth = firebase.auth();
+    fbDb   = firebase.firestore();
+    fbReady = true;
+
+    fbAuth.onAuthStateChanged(user => {
+      currentUser = user;
+      renderAuthUI();
+      const saveBtn = document.getElementById('btn-save');
+      if (saveBtn) saveBtn.style.display = user ? 'block' : 'none';
+    });
+  } catch (e) {
+    console.warn('Firebase 초기화 실패:', e.message);
+  }
+})();
+
+// ── Auth UI ───────────────────────────────────────────────────
+function renderAuthUI() {
+  const el = document.getElementById('header-auth');
+  if (!fbReady) {
+    el.innerHTML = `<button class="auth-btn disabled" title="FIREBASE_CONFIG를 설정하면 사용 가능해요">🔒 로그인</button>`;
+    return;
+  }
+  if (!currentUser) {
+    el.innerHTML = `<button class="auth-btn" onclick="loginGoogle()">
+      <svg width="14" height="14" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z"/><path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332C2.438 15.983 5.482 18 9 18z"/><path fill="#FBBC05" d="M3.964 10.71c-.18-.54-.282-1.117-.282-1.71s.102-1.17.282-1.71V4.958H.957C.347 6.173 0 7.548 0 9s.348 2.827.957 4.042l3.007-2.332z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0 5.482 0 2.438 2.017.957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z"/></svg>
+      Google 로그인
+    </button>`;
+    return;
+  }
+  const name = currentUser.displayName || currentUser.email || '';
+  const avatar = currentUser.photoURL
+    ? `<img class="user-avatar" src="${currentUser.photoURL}" alt="" />`
+    : `<div class="user-avatar" style="background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#000;">${escHtml(name.charAt(0).toUpperCase())}</div>`;
+  el.innerHTML = `
+    <div class="user-info">
+      ${avatar}
+      <span class="user-name">${escHtml(name)}</span>
+      <button class="auth-btn-sm" onclick="openHistory()">기록 보기</button>
+      <button class="auth-btn-sm danger" onclick="logoutUser()">로그아웃</button>
+    </div>`;
+}
+
+function loginGoogle() {
+  if (!fbAuth) return;
+  const provider = new firebase.auth.GoogleAuthProvider();
+  fbAuth.signInWithPopup(provider).catch(e => showToast('로그인 실패: ' + e.message));
+}
+
+function logoutUser() {
+  if (!fbAuth) return;
+  fbAuth.signOut().then(() => showToast('로그아웃 되었어요'));
+}
+
+// ── Save session ──────────────────────────────────────────────
+async function saveSession() {
+  if (!currentUser || !fbDb) { showToast('로그인이 필요해요'); return; }
+
+  const total = rounds.reduce((s, r) =>
+    s + r.items.reduce((a, i) => a + (parseFloat(i.amount) || 0), 0), 0);
+
+  const data = {
+    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+    total,
+    members: [...members],
+    rounds: rounds.map(r => ({
+      id:           r.id,
+      label:        r.label,
+      items:        r.items.map(i => ({ name: i.name, amount: i.amount })),
+      participants: [...r.participants],
+      payments:     r.payments.map(p => ({ person: p.person, amount: p.amount })),
+      discounts:    r.discounts.map(d => ({ person: d.person, amount: d.amount }))
+      // receipt 제외 (용량 이슈)
+    }))
+  };
+
+  try {
+    const btn = document.getElementById('btn-save');
+    btn.textContent = '저장 중...';
+    btn.disabled = true;
+    await fbDb.collection('users').doc(currentUser.uid).collection('sessions').add(data);
+    showToast('기록이 저장되었어요 ✓');
+  } catch (e) {
+    showToast('저장 실패: ' + e.message);
+  } finally {
+    const btn = document.getElementById('btn-save');
+    if (btn) { btn.textContent = '💾 이 정산 저장하기'; btn.disabled = false; }
+  }
+}
+
+// ── History modal ─────────────────────────────────────────────
+async function openHistory() {
+  if (!currentUser || !fbDb) { showToast('로그인이 필요해요'); return; }
+  document.getElementById('modal-overlay').classList.add('open');
+  document.getElementById('history-modal').classList.add('open');
+  document.getElementById('history-list').innerHTML = '<div class="history-loading">불러오는 중...</div>';
+
+  try {
+    const snap = await fbDb
+      .collection('users').doc(currentUser.uid).collection('sessions')
+      .orderBy('createdAt', 'desc').limit(30).get();
+
+    sessionCache = {};
+    snap.forEach(doc => { sessionCache[doc.id] = doc.data(); });
+
+    if (snap.empty) {
+      document.getElementById('history-list').innerHTML =
+        '<div class="history-empty">저장된 기록이 없어요<br><span style="font-size:11px;">정산 후 저장 버튼을 눌러보세요</span></div>';
+      return;
+    }
+
+    let html = '';
+    snap.forEach(doc => {
+      const d = doc.data();
+      const total    = (d.total || 0).toLocaleString();
+      const members  = (d.members || []).join(', ');
+      const rounds   = (d.rounds  || []).map(r => r.label).join(' · ');
+      const dateStr  = d.createdAt ? formatDate(d.createdAt.toDate()) : '';
+      html += `
+        <div class="history-item" id="hi-${doc.id}">
+          <div class="history-item-top">
+            <span class="history-date">${dateStr}</span>
+            <span class="history-total">${total}원</span>
+          </div>
+          <div class="history-info">${escHtml(members)}<br>${escHtml(rounds)}</div>
+          <div class="history-actions">
+            <button class="btn-load" onclick="loadSession('${doc.id}')">불러오기</button>
+            <button class="btn-del-history" onclick="deleteSession('${doc.id}')">삭제</button>
+          </div>
+        </div>`;
+    });
+    document.getElementById('history-list').innerHTML = html;
+  } catch (e) {
+    document.getElementById('history-list').innerHTML =
+      `<div class="history-empty">불러오기 실패<br><span style="font-size:11px;">${e.message}</span></div>`;
+  }
+}
+
+function closeHistory() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  document.getElementById('history-modal').classList.remove('open');
+}
+
+function loadSession(id) {
+  const data = sessionCache[id];
+  if (!data) return;
+
+  members = [...(data.members || [])];
+  roundCount = 0;
+  rounds = (data.rounds || []).map(r => {
+    const rid = r.id || ++roundCount;
+    roundCount = Math.max(roundCount, rid);
+    return {
+      id:           rid,
+      label:        r.label || '',
+      items:        (r.items || [{ name: '', amount: '' }]).map(i => ({ name: i.name || '', amount: i.amount || '' })),
+      participants: [...(r.participants || [])],
+      payments:     (r.payments  || []).map(p => ({ person: p.person, amount: p.amount })),
+      discounts:    (r.discounts || []).map(d => ({ person: d.person, amount: d.amount })),
+      receipt:      null
+    };
+  });
+
+  openExtras.clear();
+  renderMembers();
+  renderRounds();
+  closeHistory();
+  switchTab('setup');
+  showToast('기록을 불러왔어요');
+}
+
+async function deleteSession(id) {
+  if (!currentUser || !fbDb) return;
+  if (!confirm('이 기록을 삭제할까요?')) return;
+  try {
+    await fbDb.collection('users').doc(currentUser.uid).collection('sessions').doc(id).delete();
+    delete sessionCache[id];
+    const el = document.getElementById(`hi-${id}`);
+    if (el) el.remove();
+    if (!document.querySelector('.history-item')) {
+      document.getElementById('history-list').innerHTML =
+        '<div class="history-empty">저장된 기록이 없어요</div>';
+    }
+  } catch (e) {
+    showToast('삭제 실패: ' + e.message);
+  }
+}
+
+// ── Toast ─────────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  requestAnimationFrame(() => { requestAnimationFrame(() => t.classList.add('show')); });
+  setTimeout(() => {
+    t.classList.remove('show');
+    setTimeout(() => t.remove(), 300);
+  }, 2200);
+}
 
 // ── Helpers ───────────────────────────────────────────────────
+function formatDate(d) {
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
 function escHtml(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
@@ -291,11 +606,17 @@ function switchTab(tab) {
   });
 }
 
+// ── App state ─────────────────────────────────────────────────
+let members = [];
+let rounds = [];
+let roundCount = 0;
+const openExtras = new Set();
+
 // ── Members ───────────────────────────────────────────────────
 function addMember() {
   const input = document.getElementById('member-input');
-  const err = document.getElementById('member-error');
-  const name = input.value.trim();
+  const err   = document.getElementById('member-error');
+  const name  = input.value.trim();
   if (!name) return;
   if (members.includes(name)) { err.textContent = '이미 있는 이름이에요'; return; }
   err.textContent = '';
@@ -309,8 +630,8 @@ function removeMember(name) {
   members = members.filter(m => m !== name);
   rounds.forEach(r => {
     r.participants = r.participants.filter(p => p !== name);
-    r.discounts = r.discounts.filter(d => d.person !== name);
-    r.payments = r.payments.filter(p => p.person !== name);
+    r.discounts    = r.discounts.filter(d => d.person !== name);
+    r.payments     = r.payments.filter(p => p.person !== name);
   });
   renderMembers();
   renderRounds();
@@ -361,11 +682,10 @@ function renderRounds() {
   const c = document.getElementById('rounds-container');
   c.innerHTML = '';
   rounds.forEach((round, idx) => {
-    const div = document.createElement('div');
+    const div  = document.createElement('div');
     div.className = 'round-card';
     const open = openExtras.has(round.id);
 
-    // Items
     const roundTotal = round.items.reduce((s, i) => s + (parseFloat(i.amount) || 0), 0);
     let itemsHtml = '';
     round.items.forEach((item, ii) => {
@@ -379,15 +699,12 @@ function renderRounds() {
           ${round.items.length > 1 ? `<button class="item-del" onclick="removeItem(${round.id},${ii})">×</button>` : ''}
         </div>`;
     });
-    if (round.items.length > 1) {
+    if (round.items.length > 1)
       itemsHtml += `<div class="items-total" id="items-total-${round.id}">합계 <strong>${roundTotal.toLocaleString()}원</strong></div>`;
-    }
     itemsHtml += `<button class="btn-add-item" onclick="addItem(${round.id})">+ 항목 추가</button>`;
 
-    // Extras
     let extrasHtml = '';
     if (open) {
-      // Payments
       let paymentsHtml = '';
       round.payments.forEach((p, pi) => {
         const opts = round.participants.filter(m => members.includes(m))
@@ -402,11 +719,10 @@ function renderRounds() {
           </div>`;
       });
       const paidSum = round.payments.reduce((s,p) => s + (parseFloat(p.amount)||0), 0);
-      const diff = roundTotal - paidSum;
+      const diff    = roundTotal - paidSum;
       const diffNote = (round.payments.length > 0 && Math.abs(diff) > 0.5)
         ? `<div class="payment-diff ${diff > 0 ? 'diff-under' : 'diff-over'}">${diff > 0 ? `미입력 ${diff.toLocaleString()}원` : `초과 ${(-diff).toLocaleString()}원`}</div>` : '';
 
-      // Discounts
       let discsHtml = '';
       round.discounts.forEach((d, di) => {
         const opts = round.participants.filter(m => members.includes(m))
@@ -421,8 +737,7 @@ function renderRounds() {
           </div>`;
       });
 
-      // Receipt
-      let receiptHtml = round.receipt
+      const receiptHtml = round.receipt
         ? `<div class="receipt-preview">
              <img class="receipt-img" src="${round.receipt}" alt="영수증" onclick="viewReceipt(${round.id})" />
              <button class="receipt-remove" onclick="removeReceipt(${round.id})">× 삭제</button>
@@ -484,7 +799,6 @@ function updateItemAmount(roundId, ii, v) {
   const r = getRound(roundId);
   if (!r || !r.items[ii]) return;
   r.items[ii].amount = v;
-  // Live-update total label
   const el = document.getElementById(`items-total-${roundId}`);
   if (el) {
     const t = r.items.reduce((s, i) => s + (parseFloat(i.amount) || 0), 0);
@@ -590,7 +904,7 @@ function viewReceipt(roundId) {
 
 // ── Calculate ─────────────────────────────────────────────────
 function calculateShares(round) {
-  const amt = round.items.reduce((s, i) => s + (parseFloat(i.amount) || 0), 0);
+  const amt   = round.items.reduce((s, i) => s + (parseFloat(i.amount) || 0), 0);
   const parts = round.participants.filter(p => members.includes(p));
   if (!parts.length) return {};
 
@@ -600,14 +914,11 @@ function calculateShares(round) {
   (round.discounts || []).forEach(d => {
     if (!parts.includes(d.person)) return;
     const discAmt = Math.max(0, parseFloat(d.amount) || 0);
-    const actual = Math.min(discAmt, shares[d.person]);
+    const actual  = Math.min(discAmt, shares[d.person]);
     if (actual <= 0) return;
     shares[d.person] -= actual;
     const others = parts.filter(p => p !== d.person);
-    if (others.length > 0) {
-      const extra = actual / others.length;
-      others.forEach(p => shares[p] += extra);
-    }
+    if (others.length > 0) { const extra = actual / others.length; others.forEach(p => shares[p] += extra); }
   });
 
   return shares;
@@ -624,16 +935,14 @@ function calculate() {
   let total = 0;
 
   rounds.forEach(round => {
-    const amt = round.items.reduce((s, i) => s + (parseFloat(i.amount) || 0), 0);
-    total += amt;
+    total += round.items.reduce((s, i) => s + (parseFloat(i.amount) || 0), 0);
     const shares = calculateShares(round);
-    Object.entries(shares).forEach(([p, share]) => { shouldPay[p] = (shouldPay[p] || 0) + share; });
+    Object.entries(shares).forEach(([p, v]) => { shouldPay[p] = (shouldPay[p] || 0) + v; });
   });
 
-  // Per-person rows
   let personHtml = '<div class="person-rows">';
   [...members].sort((a, b) => shouldPay[b] - shouldPay[a]).forEach(m => {
-    const joined = rounds.filter(r => r.participants.includes(m));
+    const joined     = rounds.filter(r => r.participants.includes(m));
     const hasDiscount = rounds.some(r => r.discounts.some(d => d.person === m && (parseFloat(d.amount)||0) > 0));
     personHtml += `
       <div class="person-row">
@@ -646,7 +955,6 @@ function calculate() {
   });
   personHtml += '</div>';
 
-  // Settlement — needs payer data
   const actualPaid = {};
   members.forEach(m => actualPaid[m] = 0);
   let anyPayment = false;
@@ -665,7 +973,7 @@ function calculate() {
   } else {
     const net = {};
     members.forEach(m => net[m] = (actualPaid[m] || 0) - shouldPay[m]);
-    const debtors  = members.filter(m => net[m] < -0.5).map(m => ({name:m, amt:-net[m]})).sort((a,b)=>b.amt-a.amt);
+    const debtors   = members.filter(m => net[m] < -0.5).map(m => ({name:m, amt:-net[m]})).sort((a,b)=>b.amt-a.amt);
     const creditors = members.filter(m => net[m] > 0.5).map(m => ({name:m, amt:net[m]})).sort((a,b)=>b.amt-a.amt);
     const settles = [];
     const d = debtors.map(x=>({...x})), cr = creditors.map(x=>({...x}));
@@ -696,13 +1004,12 @@ function calculate() {
     }
   }
 
-  // Round breakdown (shown when any round has a receipt)
   const hasReceipts = rounds.some(r => r.receipt);
   let breakdownHtml = '';
   if (hasReceipts) {
     breakdownHtml = `<div class="section-label">차수별 내역</div><div class="breakdown-list">`;
     rounds.forEach(r => {
-      const amt = r.items.reduce((s, i) => s + (parseFloat(i.amount) || 0), 0);
+      const amt   = r.items.reduce((s, i) => s + (parseFloat(i.amount) || 0), 0);
       const names = r.items.filter(i => i.name).map(i => escHtml(i.name)).join(', ');
       breakdownHtml += `
         <div class="breakdown-row">
@@ -735,6 +1042,9 @@ function calculate() {
 
   switchTab('result');
 }
+
+// Initial auth UI render
+renderAuthUI();
 </script>
 </body>
 </html>
