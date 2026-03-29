@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>더치페이 계산기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Gmarket+Sans:wght@300;500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --surface2: #222222;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #f0f0f0;
+    --text2: #888;
+    --text3: #555;
+    --accent: #c8f55a;
+    --accent-dim: rgba(200,245,90,0.12);
+    --accent-dark: #9ec43d;
+    --red: #ff5c5c;
+    --red-dim: rgba(255,92,92,0.1);
+    --teal: #3dd6b0;
+    --radius: 14px;
+    --radius-sm: 8px;
+    --font-display: 'Gmarket Sans', sans-serif;
+    --font-body: 'Noto Sans KR', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  .header {
+    padding: 2.5rem 1.5rem 1.5rem;
+    text-align: center;
+    border-bottom: 0.5px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: -60px; left: 50%; transform: translateX(-50%);
+    width: 300px; height: 200px;
+    background: radial-gradient(ellipse, rgba(200,245,90,0.15) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .logo { font-family: var(--font-display); font-size: 28px; font-weight: 700; color: var(--accent); letter-spacing: -0.5px; position: relative; }
+  .logo span { color: var(--text); }
+  .header-sub { margin-top: 6px; font-size: 13px; color: var(--text2); position: relative; }
+
+  /* ── Layout ── */
+  .container { max-width: 600px; margin: 0 auto; padding: 1.5rem; }
+
+  /* ── Tabs ── */
+  .tabs { display: flex; background: var(--surface); border-radius: var(--radius); padding: 4px; margin-bottom: 1.5rem; border: 0.5px solid var(--border); }
+  .tab { flex: 1; text-align: center; padding: 9px; border-radius: 10px; font-size: 13px; font-weight: 500; cursor: pointer; color: var(--text2); transition: all 0.2s; border: none; background: none; font-family: var(--font-body); }
+  .tab.active { background: var(--accent); color: #000; }
+
+  /* ── Card ── */
+  .card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 1.25rem; margin-bottom: 1rem; }
+  .card-title { font-size: 11px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 12px; }
+
+  /* ── Members ── */
+  .member-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; min-height: 36px; }
+  .chip { display: flex; align-items: center; gap: 6px; background: var(--surface2); border: 0.5px solid var(--border2); border-radius: 99px; padding: 6px 12px 6px 10px; font-size: 13px; animation: chipIn 0.2s ease; }
+  @keyframes chipIn { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
+  .chip-del { background: none; border: none; cursor: pointer; color: var(--text3); font-size: 16px; line-height: 1; transition: color 0.15s; }
+  .chip-del:hover { color: var(--red); }
+
+  .input-row { display: flex; gap: 8px; }
+  input[type="text"], input[type="number"] {
+    background: var(--surface2); border: 0.5px solid var(--border2); border-radius: var(--radius-sm);
+    color: var(--text); font-family: var(--font-body); font-size: 14px; padding: 9px 12px;
+    outline: none; transition: border-color 0.2s; width: 100%;
+  }
+  input[type="text"]:focus, input[type="number"]:focus { border-color: var(--accent); }
+  input::placeholder { color: var(--text3); }
+  input[type="number"]::-webkit-inner-spin-button { opacity: 0.3; }
+
+  .btn { background: var(--surface2); border: 0.5px solid var(--border2); border-radius: var(--radius-sm); color: var(--text); font-family: var(--font-body); font-size: 13px; font-weight: 500; padding: 9px 16px; cursor: pointer; white-space: nowrap; transition: all 0.15s; }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-accent { background: var(--accent); color: #000; border-color: var(--accent); width: 100%; padding: 13px; font-size: 15px; font-weight: 700; border-radius: var(--radius); letter-spacing: -0.2px; transition: all 0.15s; margin-top: 4px; }
+  .btn-accent:hover { background: var(--accent-dark); }
+  .btn-accent:active { transform: scale(0.98); }
+
+  /* ── Round card ── */
+  .round-card { background: var(--surface2); border: 0.5px solid var(--border); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 10px; animation: slideDown 0.2s ease; }
+  @keyframes slideDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+  .round-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+
+  /* Editable round name */
+  .round-name-input {
+    background: var(--accent-dim); color: var(--accent);
+    border: 1px solid transparent; border-radius: 99px;
+    padding: 4px 12px; font-size: 12px; font-weight: 700;
+    font-family: var(--font-body); outline: none;
+    min-width: 56px; max-width: 160px;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .round-name-input:focus { border-color: var(--accent); background: rgba(200,245,90,0.2); }
+
+  .round-del { background: none; border: none; cursor: pointer; color: var(--text3); font-size: 20px; line-height: 1; transition: color 0.15s; }
+  .round-del:hover { color: var(--red); }
+
+  /* ── Items ── */
+  .items-section { margin-bottom: 4px; }
+  .item-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .item-name { flex: 1; min-width: 70px; width: auto !important; font-size: 13px !important; padding: 7px 10px !important; }
+  .item-amount { width: 110px !important; font-size: 13px !important; padding: 7px 10px !important; }
+  .amount-suffix { font-size: 13px; color: var(--text2); white-space: nowrap; }
+  .item-del { background: none; border: none; cursor: pointer; color: var(--text3); font-size: 18px; line-height: 1; transition: color 0.15s; flex-shrink: 0; }
+  .item-del:hover { color: var(--red); }
+  .items-total { font-size: 12px; color: var(--text2); text-align: right; margin-bottom: 8px; }
+  .items-total strong { color: var(--accent); }
+  .btn-add-item { background: none; border: 0.5px dashed var(--border2); border-radius: var(--radius-sm); color: var(--text3); font-family: var(--font-body); font-size: 12px; padding: 6px 12px; cursor: pointer; transition: all 0.15s; margin-top: 2px; }
+  .btn-add-item:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── Participants ── */
+  .cb-group-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+  .cb-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cb-label { display: flex; align-items: center; gap: 5px; background: var(--surface); border: 0.5px solid var(--border2); border-radius: var(--radius-sm); padding: 5px 11px; font-size: 13px; cursor: pointer; transition: all 0.15s; user-select: none; }
+  .cb-label input { display: none; }
+  .cb-label.on { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); font-weight: 500; }
+
+  /* ── Extras toggle ── */
+  .extras-toggle { display: flex; align-items: center; gap: 5px; background: none; border: none; cursor: pointer; color: var(--text3); font-family: var(--font-body); font-size: 12px; padding: 10px 0 2px; margin-top: 6px; transition: color 0.15s; }
+  .extras-toggle:hover { color: var(--accent); }
+  .toggle-icon { font-size: 10px; }
+
+  /* ── Extras area ── */
+  .extras-area { margin-top: 12px; border-top: 0.5px solid var(--border); padding-top: 12px; }
+  .extras-sub-label { font-size: 10px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px; }
+  .extras-divider { height: 0.5px; background: var(--border); margin: 12px 0; }
+
+  /* ── Discount / Payment rows ── */
+  .disc-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+  select.disc-select { background: var(--surface); border: 0.5px solid var(--border2); border-radius: var(--radius-sm); color: var(--text); font-family: var(--font-body); font-size: 13px; padding: 7px 10px; outline: none; cursor: pointer; flex-shrink: 0; max-width: 110px; }
+  select.disc-select:focus { border-color: var(--accent); }
+  .disc-amount { width: 100px !important; font-size: 13px !important; padding: 7px 10px !important; }
+  .disc-unit { font-size: 12px; color: var(--text2); white-space: nowrap; }
+  .disc-del { background: none; border: none; cursor: pointer; color: var(--text3); font-size: 18px; line-height: 1; transition: color 0.15s; padding: 0 2px; }
+  .disc-del:hover { color: var(--red); }
+  .btn-add-disc { background: none; border: 0.5px dashed var(--border2); border-radius: var(--radius-sm); color: var(--text3); font-family: var(--font-body); font-size: 12px; padding: 6px 12px; cursor: pointer; transition: all 0.15s; margin-top: 2px; }
+  .btn-add-disc:hover { border-color: var(--accent); color: var(--accent); }
+
+  .payment-diff { font-size: 11px; margin: 4px 0 6px; }
+  .diff-under { color: var(--red); }
+  .diff-over { color: var(--teal); }
+
+  /* ── Receipt ── */
+  .receipt-upload-btn { display: inline-flex; align-items: center; gap: 6px; background: var(--surface); border: 0.5px dashed var(--border2); border-radius: var(--radius-sm); color: var(--text3); font-family: var(--font-body); font-size: 12px; padding: 8px 14px; cursor: pointer; transition: all 0.15s; }
+  .receipt-upload-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .receipt-preview { position: relative; display: inline-block; max-width: 100%; margin-top: 8px; }
+  .receipt-img { display: block; max-width: 100%; max-height: 140px; border-radius: var(--radius-sm); border: 0.5px solid var(--border2); object-fit: cover; cursor: pointer; }
+  .receipt-remove { position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,0.75); border: none; border-radius: 99px; color: var(--text); font-size: 11px; padding: 3px 8px; cursor: pointer; font-family: var(--font-body); transition: background 0.15s; }
+  .receipt-remove:hover { background: var(--red); }
+
+  /* ── Add round ── */
+  .btn-add-round { width: 100%; background: none; border: 0.5px dashed var(--border2); border-radius: var(--radius-sm); color: var(--text3); font-family: var(--font-body); font-size: 13px; padding: 11px; cursor: pointer; transition: all 0.15s; }
+  .btn-add-round:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── Result ── */
+  .result-section { display: none; }
+  .result-section.visible { display: block; animation: fadeIn 0.35s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  .metric-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 1rem; }
+  .metric { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-sm); padding: 12px; text-align: center; }
+  .metric-label { font-size: 11px; color: var(--text3); margin-bottom: 4px; }
+  .metric-value { font-size: 18px; font-weight: 700; color: var(--accent); font-family: var(--font-display); }
+
+  .section-label { font-size: 11px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; margin: 1rem 0 8px; }
+
+  .person-rows { border: 0.5px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .person-row { display: flex; align-items: center; justify-content: space-between; padding: 13px 16px; border-bottom: 0.5px solid var(--border); transition: background 0.15s; }
+  .person-row:last-child { border-bottom: none; }
+  .person-row:hover { background: var(--surface2); }
+  .person-name { font-size: 14px; font-weight: 500; }
+  .person-detail { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .person-amt { font-size: 16px; font-weight: 700; color: var(--teal); font-family: var(--font-display); }
+
+  .settle-rows { border: 0.5px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .settle-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 0.5px solid var(--border); font-size: 14px; gap: 8px; }
+  .settle-row:last-child { border-bottom: none; }
+  .settle-names { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .settle-from { font-weight: 500; }
+  .settle-arrow { color: var(--text3); font-size: 12px; }
+  .settle-to { font-weight: 500; color: var(--accent); }
+  .settle-amt { font-weight: 700; color: var(--accent); white-space: nowrap; font-family: var(--font-display); }
+
+  .no-settle { text-align: center; padding: 20px 16px; font-size: 13px; color: var(--text3); line-height: 1.7; border: 0.5px solid var(--border); border-radius: var(--radius); }
+
+  /* Round breakdown in result */
+  .breakdown-list { border: 0.5px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .breakdown-row { display: flex; align-items: center; justify-content: space-between; padding: 11px 16px; border-bottom: 0.5px solid var(--border); gap: 8px; }
+  .breakdown-row:last-child { border-bottom: none; }
+  .breakdown-label { font-size: 14px; font-weight: 500; }
+  .breakdown-sub { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .breakdown-right { display: flex; align-items: center; gap: 10px; }
+  .breakdown-amt { font-size: 14px; font-weight: 700; color: var(--teal); font-family: var(--font-display); white-space: nowrap; }
+  .breakdown-thumb { width: 38px; height: 38px; border-radius: 6px; object-fit: cover; cursor: pointer; border: 0.5px solid var(--border2); flex-shrink: 0; }
+
+  /* Lightbox */
+  .lightbox { position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 9999; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .lightbox img { max-width: 90vw; max-height: 90vh; border-radius: 12px; object-fit: contain; }
+
+  .error { font-size: 12px; color: var(--red); margin-top: 6px; }
+  .divider { height: 0.5px; background: var(--border); margin: 1.25rem 0; }
+
+  .footer { text-align: center; padding: 2rem 1.5rem; font-size: 12px; color: var(--text3); border-top: 0.5px solid var(--border); }
+
+  @media (max-width: 480px) {
+    .metric-value { font-size: 15px; }
+    .person-amt { font-size: 14px; }
+    .item-amount { width: 90px !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">더치<span>페이</span> 계산기</div>
+  <div class="header-sub">차수별로 인원이 달라져도 자동 정산</div>
+</div>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('setup')">설정</button>
+    <button class="tab" onclick="switchTab('result')">결과</button>
+  </div>
+
+  <div id="tab-setup">
+    <div class="card">
+      <div class="card-title">참여 멤버</div>
+      <div class="member-chips" id="member-chips"></div>
+      <div class="input-row">
+        <input type="text" id="member-input" placeholder="이름 입력 후 Enter" />
+        <button class="btn" onclick="addMember()">추가</button>
+      </div>
+      <div class="error" id="member-error"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">차수별 금액 & 참여 인원</div>
+      <div id="rounds-container"></div>
+      <button class="btn-add-round" onclick="addRound()">+ 차수 추가</button>
+    </div>
+
+    <div class="error" id="calc-error" style="margin-bottom:10px;"></div>
+    <button class="btn-accent" onclick="calculate()">정산 계산하기 →</button>
+  </div>
+
+  <div id="tab-result" style="display:none;">
+    <div class="result-section visible" id="result-area"></div>
+    <button class="btn" style="width:100%;margin-top:4px;" onclick="switchTab('setup')">← 수정하기</button>
+  </div>
+</div>
+
+<div class="footer">만든 사람이 제일 많이 낸다는 건 비밀 🤫</div>
+
+<script>
+let members = [];
+let rounds = [];
+let roundCount = 0;
+const openExtras = new Set();
+
+// ── Helpers ───────────────────────────────────────────────────
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function escJs(s) {
+  return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+}
+function getRound(id) { return rounds.find(r => r.id === id); }
+
+// ── Tab ───────────────────────────────────────────────────────
+function switchTab(tab) {
+  document.getElementById('tab-setup').style.display = tab === 'setup' ? '' : 'none';
+  document.getElementById('tab-result').style.display = tab === 'result' ? '' : 'none';
+  document.querySelectorAll('.tab').forEach((el, i) => {
+    el.classList.toggle('active', (i === 0 && tab === 'setup') || (i === 1 && tab === 'result'));
+  });
+}
+
+// ── Members ───────────────────────────────────────────────────
+function addMember() {
+  const input = document.getElementById('member-input');
+  const err = document.getElementById('member-error');
+  const name = input.value.trim();
+  if (!name) return;
+  if (members.includes(name)) { err.textContent = '이미 있는 이름이에요'; return; }
+  err.textContent = '';
+  members.push(name);
+  input.value = '';
+  renderMembers();
+  syncRoundCheckboxes();
+}
+
+function removeMember(name) {
+  members = members.filter(m => m !== name);
+  rounds.forEach(r => {
+    r.participants = r.participants.filter(p => p !== name);
+    r.discounts = r.discounts.filter(d => d.person !== name);
+    r.payments = r.payments.filter(p => p.person !== name);
+  });
+  renderMembers();
+  renderRounds();
+}
+
+function renderMembers() {
+  const el = document.getElementById('member-chips');
+  el.innerHTML = '';
+  members.forEach(m => {
+    const chip = document.createElement('div');
+    chip.className = 'chip';
+    chip.innerHTML = `<span>${escHtml(m)}</span><button class="chip-del" onclick="removeMember('${escJs(m)}')">×</button>`;
+    el.appendChild(chip);
+  });
+}
+
+document.getElementById('member-input').addEventListener('keydown', e => { if (e.key === 'Enter') addMember(); });
+
+// ── Rounds ────────────────────────────────────────────────────
+const LABELS = ['1차','2차','3차','4차','5차','6차','7차','8차','9차','10차'];
+
+function addRound() {
+  roundCount++;
+  rounds.push({
+    id: roundCount,
+    label: LABELS[rounds.length] || `${roundCount}차`,
+    items: [{ name: '', amount: '' }],
+    participants: [...members],
+    payments: [],
+    discounts: [],
+    receipt: null
+  });
+  renderRounds();
+}
+
+function removeRound(id) {
+  rounds = rounds.filter(r => r.id !== id);
+  openExtras.delete(id);
+  renderRounds();
+}
+
+function toggleExtras(id) {
+  openExtras.has(id) ? openExtras.delete(id) : openExtras.add(id);
+  renderRounds();
+}
+
+function renderRounds() {
+  const c = document.getElementById('rounds-container');
+  c.innerHTML = '';
+  rounds.forEach((round, idx) => {
+    const div = document.createElement('div');
+    div.className = 'round-card';
+    const open = openExtras.has(round.id);
+
+    // Items
+    const roundTotal = round.items.reduce((s, i) => s + (parseFloat(i.amount) || 0), 0);
+    let itemsHtml = '';
+    round.items.forEach((item, ii) => {
+      itemsHtml += `
+        <div class="item-row">
+          <input type="text" class="item-name" placeholder="항목명 (선택)" value="${escHtml(item.name)}"
+            oninput="updateItemName(${round.id},${ii},this.value)" />
+          <input type="number" class="item-amount" placeholder="0" value="${escHtml(item.amount)}" min="0" step="100"
+            oninput="updateItemAmount(${round.id},${ii},this.value)" />
+          <span class="amount-suffix">원</span>
+          ${round.items.length > 1 ? `<button class="item-del" onclick="removeItem(${round.id},${ii})">×</button>` : ''}
+        </div>`;
+    });
+    if (round.items.length > 1) {
+      itemsHtml += `<div class="items-total" id="items-total-${round.id}">합계 <strong>${roundTotal.toLocaleString()}원</strong></div>`;
+    }
+    itemsHtml += `<button class="btn-add-item" onclick="addItem(${round.id})">+ 항목 추가</button>`;
+
+    // Extras
+    let extrasHtml = '';
+    if (open) {
+      // Payments
+      let paymentsHtml = '';
+      round.payments.forEach((p, pi) => {
+        const opts = round.participants.filter(m => members.includes(m))
+          .map(m => `<option value="${escHtml(m)}" ${m === p.person ? 'selected' : ''}>${escHtml(m)}</option>`).join('');
+        paymentsHtml += `
+          <div class="disc-row">
+            <select class="disc-select" onchange="updatePaymentPerson(${round.id},${pi},this.value)">${opts}</select>
+            <input type="number" class="disc-amount" placeholder="0" value="${escHtml(p.amount)}" min="0" step="100"
+              oninput="updatePaymentAmount(${round.id},${pi},this.value)" />
+            <span class="disc-unit">원</span>
+            <button class="disc-del" onclick="removePayment(${round.id},${pi})">×</button>
+          </div>`;
+      });
+      const paidSum = round.payments.reduce((s,p) => s + (parseFloat(p.amount)||0), 0);
+      const diff = roundTotal - paidSum;
+      const diffNote = (round.payments.length > 0 && Math.abs(diff) > 0.5)
+        ? `<div class="payment-diff ${diff > 0 ? 'diff-under' : 'diff-over'}">${diff > 0 ? `미입력 ${diff.toLocaleString()}원` : `초과 ${(-diff).toLocaleString()}원`}</div>` : '';
+
+      // Discounts
+      let discsHtml = '';
+      round.discounts.forEach((d, di) => {
+        const opts = round.participants.filter(m => members.includes(m))
+          .map(m => `<option value="${escHtml(m)}" ${m === d.person ? 'selected' : ''}>${escHtml(m)}</option>`).join('');
+        discsHtml += `
+          <div class="disc-row">
+            <select class="disc-select" onchange="updateDiscPerson(${round.id},${di},this.value)">${opts}</select>
+            <input type="number" class="disc-amount" placeholder="0" value="${d.amount || ''}" min="0" step="100"
+              oninput="updateDiscAmount(${round.id},${di},this.value)" />
+            <span class="disc-unit">원 할인</span>
+            <button class="disc-del" onclick="removeDisc(${round.id},${di})">×</button>
+          </div>`;
+      });
+
+      // Receipt
+      let receiptHtml = round.receipt
+        ? `<div class="receipt-preview">
+             <img class="receipt-img" src="${round.receipt}" alt="영수증" onclick="viewReceipt(${round.id})" />
+             <button class="receipt-remove" onclick="removeReceipt(${round.id})">× 삭제</button>
+           </div>`
+        : `<label class="receipt-upload-btn">
+             <input type="file" accept="image/*" style="display:none" onchange="handleReceipt(${round.id},this)" />
+             📎 이미지 첨부
+           </label>`;
+
+      extrasHtml = `
+        <div class="extras-area">
+          <div class="extras-sub-label">누가 냈어요?</div>
+          ${paymentsHtml}${diffNote}
+          <button class="btn-add-disc" onclick="addPayment(${round.id})">+ 추가</button>
+          <div class="extras-divider"></div>
+          <div class="extras-sub-label">할인 / 예외</div>
+          ${discsHtml}
+          <button class="btn-add-disc" onclick="addDisc(${round.id})">+ 할인 추가</button>
+          <div class="extras-divider"></div>
+          <div class="extras-sub-label">영수증</div>
+          ${receiptHtml}
+        </div>`;
+    }
+
+    div.innerHTML = `
+      <div class="round-header">
+        <input class="round-name-input" type="text" value="${escHtml(round.label)}"
+          oninput="updateRoundLabel(${round.id},this.value)" />
+        <button class="round-del" onclick="removeRound(${round.id})">×</button>
+      </div>
+      <div class="items-section">${itemsHtml}</div>
+      <div class="cb-group-label" style="margin-top:12px;">참여 인원</div>
+      <div class="cb-grid" id="cb-${round.id}"></div>
+      <button class="extras-toggle" onclick="toggleExtras(${round.id})">
+        <span class="toggle-icon">${open ? '▾' : '▸'}</span>
+        ${open ? '옵션 닫기' : '추가 옵션 (누가 냈어요 · 할인 · 영수증)'}
+      </button>
+      ${extrasHtml}`;
+
+    c.appendChild(div);
+    renderCbs(round, idx);
+  });
+}
+
+// ── Items ─────────────────────────────────────────────────────
+function addItem(roundId) {
+  const r = getRound(roundId);
+  if (r) { r.items.push({ name: '', amount: '' }); renderRounds(); }
+}
+function removeItem(roundId, ii) {
+  const r = getRound(roundId);
+  if (r) { r.items.splice(ii, 1); renderRounds(); }
+}
+function updateItemName(roundId, ii, v) {
+  const r = getRound(roundId);
+  if (r && r.items[ii]) r.items[ii].name = v;
+}
+function updateItemAmount(roundId, ii, v) {
+  const r = getRound(roundId);
+  if (!r || !r.items[ii]) return;
+  r.items[ii].amount = v;
+  // Live-update total label
+  const el = document.getElementById(`items-total-${roundId}`);
+  if (el) {
+    const t = r.items.reduce((s, i) => s + (parseFloat(i.amount) || 0), 0);
+    el.innerHTML = `합계 <strong>${t.toLocaleString()}원</strong>`;
+  }
+}
+function updateRoundLabel(roundId, v) {
+  const r = getRound(roundId);
+  if (r) r.label = v;
+}
+
+// ── Participants ──────────────────────────────────────────────
+function renderCbs(round, idx) {
+  const grid = document.getElementById(`cb-${round.id}`);
+  if (!grid) return;
+  grid.innerHTML = '';
+  members.forEach(m => {
+    const on = round.participants.includes(m);
+    const label = document.createElement('label');
+    label.className = `cb-label${on ? ' on' : ''}`;
+    label.innerHTML = `<input type="checkbox" ${on ? 'checked' : ''} /> ${escHtml(m)}`;
+    label.querySelector('input').addEventListener('change', function() {
+      const r = rounds[idx];
+      if (this.checked) { r.participants.push(m); label.classList.add('on'); }
+      else { r.participants = r.participants.filter(p => p !== m); label.classList.remove('on'); }
+    });
+    grid.appendChild(label);
+  });
+}
+
+function syncRoundCheckboxes() {
+  rounds.forEach((r, idx) => {
+    members.forEach(m => { if (!r.participants.includes(m)) r.participants.push(m); });
+    renderCbs(r, idx);
+  });
+}
+
+// ── Payments ──────────────────────────────────────────────────
+function addPayment(roundId) {
+  const r = getRound(roundId);
+  if (!r) return;
+  const first = r.participants.find(p => members.includes(p));
+  if (!first) return;
+  r.payments.push({ person: first, amount: '' });
+  renderRounds();
+}
+function removePayment(roundId, pi) {
+  const r = getRound(roundId);
+  if (r) { r.payments.splice(pi, 1); renderRounds(); }
+}
+function updatePaymentPerson(roundId, pi, v) {
+  const r = getRound(roundId);
+  if (r && r.payments[pi]) r.payments[pi].person = v;
+}
+function updatePaymentAmount(roundId, pi, v) {
+  const r = getRound(roundId);
+  if (r && r.payments[pi]) r.payments[pi].amount = v;
+}
+
+// ── Discounts ─────────────────────────────────────────────────
+function addDisc(roundId) {
+  const r = getRound(roundId);
+  if (!r) return;
+  const first = r.participants.find(p => members.includes(p));
+  if (!first) return;
+  r.discounts.push({ person: first, amount: 0 });
+  renderRounds();
+}
+function removeDisc(roundId, di) {
+  const r = getRound(roundId);
+  if (r) { r.discounts.splice(di, 1); renderRounds(); }
+}
+function updateDiscPerson(roundId, di, v) {
+  const r = getRound(roundId);
+  if (r && r.discounts[di]) r.discounts[di].person = v;
+}
+function updateDiscAmount(roundId, di, v) {
+  const r = getRound(roundId);
+  if (r && r.discounts[di]) r.discounts[di].amount = parseFloat(v) || 0;
+}
+
+// ── Receipt ───────────────────────────────────────────────────
+function handleReceipt(roundId, input) {
+  const r = getRound(roundId);
+  if (!r || !input.files[0]) return;
+  const reader = new FileReader();
+  reader.onload = e => { r.receipt = e.target.result; renderRounds(); };
+  reader.readAsDataURL(input.files[0]);
+}
+function removeReceipt(roundId) {
+  const r = getRound(roundId);
+  if (r) { r.receipt = null; renderRounds(); }
+}
+function viewReceipt(roundId) {
+  const r = getRound(roundId);
+  if (!r || !r.receipt) return;
+  const overlay = document.createElement('div');
+  overlay.className = 'lightbox';
+  overlay.innerHTML = `<img src="${r.receipt}" />`;
+  overlay.onclick = () => document.body.removeChild(overlay);
+  document.body.appendChild(overlay);
+}
+
+// ── Calculate ─────────────────────────────────────────────────
+function calculateShares(round) {
+  const amt = round.items.reduce((s, i) => s + (parseFloat(i.amount) || 0), 0);
+  const parts = round.participants.filter(p => members.includes(p));
+  if (!parts.length) return {};
+
+  const shares = {};
+  parts.forEach(p => shares[p] = amt / parts.length);
+
+  (round.discounts || []).forEach(d => {
+    if (!parts.includes(d.person)) return;
+    const discAmt = Math.max(0, parseFloat(d.amount) || 0);
+    const actual = Math.min(discAmt, shares[d.person]);
+    if (actual <= 0) return;
+    shares[d.person] -= actual;
+    const others = parts.filter(p => p !== d.person);
+    if (others.length > 0) {
+      const extra = actual / others.length;
+      others.forEach(p => shares[p] += extra);
+    }
+  });
+
+  return shares;
+}
+
+function calculate() {
+  const err = document.getElementById('calc-error');
+  if (members.length < 2) { err.textContent = '멤버를 2명 이상 추가해주세요.'; return; }
+  if (rounds.length === 0) { err.textContent = '차수를 1개 이상 추가해주세요.'; return; }
+  err.textContent = '';
+
+  const shouldPay = {};
+  members.forEach(m => shouldPay[m] = 0);
+  let total = 0;
+
+  rounds.forEach(round => {
+    const amt = round.items.reduce((s, i) => s + (parseFloat(i.amount) || 0), 0);
+    total += amt;
+    const shares = calculateShares(round);
+    Object.entries(shares).forEach(([p, share]) => { shouldPay[p] = (shouldPay[p] || 0) + share; });
+  });
+
+  // Per-person rows
+  let personHtml = '<div class="person-rows">';
+  [...members].sort((a, b) => shouldPay[b] - shouldPay[a]).forEach(m => {
+    const joined = rounds.filter(r => r.participants.includes(m));
+    const hasDiscount = rounds.some(r => r.discounts.some(d => d.person === m && (parseFloat(d.amount)||0) > 0));
+    personHtml += `
+      <div class="person-row">
+        <div>
+          <div class="person-name">${escHtml(m)}</div>
+          <div class="person-detail">${joined.map(r => escHtml(r.label)).join(' · ')} 참여${hasDiscount ? ' · 할인 적용' : ''}</div>
+        </div>
+        <div class="person-amt">${Math.round(shouldPay[m]).toLocaleString()}원</div>
+      </div>`;
+  });
+  personHtml += '</div>';
+
+  // Settlement — needs payer data
+  const actualPaid = {};
+  members.forEach(m => actualPaid[m] = 0);
+  let anyPayment = false;
+  rounds.forEach(round => {
+    round.payments.forEach(p => {
+      if (members.includes(p.person) && (parseFloat(p.amount) || 0) > 0) {
+        actualPaid[p.person] += parseFloat(p.amount);
+        anyPayment = true;
+      }
+    });
+  });
+
+  let settleHtml = '';
+  if (!anyPayment) {
+    settleHtml = `<div class="no-settle">추가 옵션 → 누가 냈어요? 를 입력하면<br>최소 송금 경로를 자동 계산해드려요</div>`;
+  } else {
+    const net = {};
+    members.forEach(m => net[m] = (actualPaid[m] || 0) - shouldPay[m]);
+    const debtors  = members.filter(m => net[m] < -0.5).map(m => ({name:m, amt:-net[m]})).sort((a,b)=>b.amt-a.amt);
+    const creditors = members.filter(m => net[m] > 0.5).map(m => ({name:m, amt:net[m]})).sort((a,b)=>b.amt-a.amt);
+    const settles = [];
+    const d = debtors.map(x=>({...x})), cr = creditors.map(x=>({...x}));
+    let di=0, ci=0;
+    while (di<d.length && ci<cr.length) {
+      const t = Math.min(d[di].amt, cr[ci].amt);
+      if (t > 0.5) settles.push({ from: d[di].name, to: cr[ci].name, amt: Math.round(t) });
+      d[di].amt -= t; cr[ci].amt -= t;
+      if (d[di].amt < 0.5) di++;
+      if (cr[ci].amt < 0.5) ci++;
+    }
+    if (settles.length === 0) {
+      settleHtml = '<div class="no-settle">모두 동일하게 냈어요 🎉</div>';
+    } else {
+      settleHtml = '<div class="settle-rows">';
+      settles.forEach(s => {
+        settleHtml += `
+          <div class="settle-row">
+            <div class="settle-names">
+              <span class="settle-from">${escHtml(s.from)}</span>
+              <span class="settle-arrow">→</span>
+              <span class="settle-to">${escHtml(s.to)}</span>
+            </div>
+            <span class="settle-amt">${s.amt.toLocaleString()}원</span>
+          </div>`;
+      });
+      settleHtml += '</div>';
+    }
+  }
+
+  // Round breakdown (shown when any round has a receipt)
+  const hasReceipts = rounds.some(r => r.receipt);
+  let breakdownHtml = '';
+  if (hasReceipts) {
+    breakdownHtml = `<div class="section-label">차수별 내역</div><div class="breakdown-list">`;
+    rounds.forEach(r => {
+      const amt = r.items.reduce((s, i) => s + (parseFloat(i.amount) || 0), 0);
+      const names = r.items.filter(i => i.name).map(i => escHtml(i.name)).join(', ');
+      breakdownHtml += `
+        <div class="breakdown-row">
+          <div>
+            <div class="breakdown-label">${escHtml(r.label)}</div>
+            ${names ? `<div class="breakdown-sub">${names}</div>` : ''}
+          </div>
+          <div class="breakdown-right">
+            <span class="breakdown-amt">${amt.toLocaleString()}원</span>
+            ${r.receipt ? `<img class="breakdown-thumb" src="${r.receipt}" onclick="viewReceipt(${r.id})" alt="영수증" />` : ''}
+          </div>
+        </div>`;
+    });
+    breakdownHtml += '</div>';
+  }
+
+  document.getElementById('result-area').innerHTML = `
+    <div class="metric-grid">
+      <div class="metric"><div class="metric-label">총 지출</div><div class="metric-value">${Math.round(total).toLocaleString()}원</div></div>
+      <div class="metric"><div class="metric-label">인원</div><div class="metric-value">${members.length}명</div></div>
+      <div class="metric"><div class="metric-label">차수</div><div class="metric-value">${rounds.length}차</div></div>
+    </div>
+    ${breakdownHtml}
+    <div class="section-label">인원별 내야 할 금액</div>
+    ${personHtml}
+    <div class="section-label">정산 방법 (최소 송금)</div>
+    ${settleHtml}
+    <div class="divider"></div>
+  `;
+
+  switchTab('result');
+}
+</script>
+</body>
+</html>
